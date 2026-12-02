@@ -45,7 +45,10 @@ TEL_MAIN = "041-425-0085"
 TEL_OK = {"041-425-0085", "041-425-0096", "042-623-7067", "010-9665-7391", "010-6628-8290",
           "010-0000-0000"}   # 마지막은 입력칸 예시 (placeholder)
 
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+# 작업 환경마다 Chromium 버전 폴더가 다르다(1194 → 1243 으로 바뀌어 검사가 통째로 멈춘 적이 있다) — 있는 것을 찾아 쓴다
+import glob as _glob
+CHROME = next((p for p in sorted(_glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome"), reverse=True)
+               if os.path.exists(p)), "/opt/pw-browsers/chromium/chrome-linux64/chrome")
 
 fails = []
 warns = []
@@ -197,8 +200,9 @@ def check_source():
         if '<meta name="color-scheme" content="only light">' not in s:
             fail(f"{name}: <meta name=\"color-scheme\" content=\"only light\"> 가 없다 — 자동 다크가 로고를 반전시킨다")
         # 전화번호 — 학교가 대표번호를 바꾼 적이 있다. 한 페이지만 옛 번호로 남는 것을 막는다
+        # 예외: 입학안내 「바로 연락하기」 의 휴대폰(학교 요청 2026-12 — 유선보다 휴대폰을 먼저)
         for t in set(re.findall(r'href="tel:([^"]+)"', s)):
-            if t != TEL_MAIN:
+            if t != TEL_MAIN and not (name == "admission.html" and t == "010-9665-7391"):
                 fail(f"{name}: 전화 링크가 대표번호가 아니다 — {t} (대표 {TEL_MAIN})")
         for t in set(re.findall(r"0\d{1,2}-\d{3,4}-\d{4}", s)):
             if t not in TEL_OK:
